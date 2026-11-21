@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stitch-out | Greek Kustoms</title>
+<style>
+  body{margin:0;background:#0f1115;color:#eee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:6px 0 12px}
+  img{width:100%;height:auto;border-radius:10px;display:block;background:#0f1115}
+  .meta{margin-top:12px;line-height:1.6;font-size:15px;color:#cfd3da}
+  .meta b{color:#fff}
+  .msg{padding:40px 0;text-align:center;color:#aaa}
+  a.dl{display:inline-block;margin-top:14px;padding:10px 16px;border-radius:8px;background:#1B7A3E;color:#fff;text-decoration:none}
+</style>
+</head>
+<body>
+<main id="m"><div class="msg">Loading the stitch-out…</div></main>
+<!-- Shows one design the iPad sent with "Add to Order" (name-preview.html), linked from the kiosk order email. -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+  const db = getFirestore(initializeApp({
+    apiKey: "AIzaSyCrRBimKqaMmLCOBnXfW-304yMntZ91Y5Q",
+    authDomain: "greek-kustoms-uploads.firebaseapp.com",
+    projectId: "greek-kustoms-uploads",
+    storageBucket: "greek-kustoms-uploads.firebasestorage.app",
+    messagingSenderId: "389551908449",
+    appId: "1:389551908449:web:8ff2708be36112d1116c20"
+  }));
+  const m = document.getElementById('m');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const id = new URLSearchParams(location.search).get('id') || '';
+  try {
+    if (!id) throw new Error('none');
+    const snap = await getDoc(doc(db, 'fontpicks', id));
+    if (!snap.exists()) throw new Error('none');
+    const d = snap.data();
+    const when = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : '';
+    const name = (d.text || 'design').replace(/[^\w-]+/g, '_') + '_stitchout.png';
+    m.innerHTML = '<h1>' + esc(d.text) + '</h1>' +
+      (d.png ? '<img src="' + d.png + '" alt="Stitch-out">' : '') +
+      '<div class="meta"><b>' + esc(d.font) + '</b> &middot; ' + esc(d.thread) + ' thread on ' + esc(d.garment) +
+      ' garment<br>' + esc(d.dim) + (d.stitches ? ' &middot; ' + Number(d.stitches).toLocaleString() + ' stitches' : '') +
+      (d.price ? ' &middot; ' + esc(d.price) : '') + (when ? '<br><small>Sent from the iPad ' + esc(when) + '</small>' : '') + '</div>' +
+      (d.png ? '<a class="dl" href="' + d.png + '" download="' + esc(name) + '">Download picture</a>' : '');
+  } catch (e) {
+    m.innerHTML = '<div class="msg">This stitch-out wasn\'t found.</div>';
+  }
+</script>
+</body>
+</html>
