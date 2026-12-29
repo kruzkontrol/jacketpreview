@@ -13,6 +13,8 @@
   .meta{margin-top:12px;line-height:1.6;font-size:15px;color:#cfd3da}
   .meta b{color:#fff}
   .msg{padding:40px 0;text-align:center;color:#aaa}
+  pre.sum{white-space:pre-wrap;background:#1a1d23;border:1px solid #2c3139;border-radius:10px;padding:12px;font-size:15px;line-height:1.5;color:#eee;margin:12px 0 0;font-family:inherit}
+  button.cp{margin-top:8px;padding:10px 16px;border-radius:8px;border:0;background:#c9a227;color:#15171a;font-weight:700;font-size:15px;cursor:pointer}
   a.dl{display:inline-block;margin-top:14px;padding:10px 16px;border-radius:8px;background:#1B7A3E;color:#fff;text-decoration:none}
 </style>
 </head>
@@ -45,7 +47,15 @@
       '<div class="meta"><b>' + esc(d.font) + '</b> &middot; ' + esc(d.thread) + ' thread on ' + esc(d.garment) +
       ' garment<br>' + esc(d.dim) + (d.stitches ? ' &middot; ' + Number(d.stitches).toLocaleString() + ' stitches' : '') +
       (d.price ? ' &middot; ' + esc(d.price) : '') + (when ? '<br><small>Sent from the iPad ' + esc(when) + '</small>' : '') + '</div>' +
-      (d.png ? '<a class="dl" href="' + d.png + '" download="' + esc(name) + '">Download picture</a>' : '');
+      (d.summary ? '<pre class="sum" id="sum">' + esc(d.summary) + '</pre><button class="cp" id="cp">Copy text</button>' : '') +
+      '<br>' + (d.png ? '<a class="dl" href="' + d.png + '" download="' + esc(name) + '">Download picture</a>' : '');
+    const cp = document.getElementById('cp');
+    if (cp) cp.onclick = async () => {
+      try { await navigator.clipboard.writeText(d.summary); }
+      catch (e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('sum'));
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); }
+      cp.textContent = 'Copied ✓'; setTimeout(() => cp.textContent = 'Copy text', 1500);
+    };
   } catch (e) {
     m.innerHTML = '<div class="msg">This stitch-out wasn\'t found.</div>';
   }

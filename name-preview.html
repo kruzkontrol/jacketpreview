@@ -21,6 +21,10 @@ main{padding:8px 12px 20px}
 .lines{display:flex;flex-direction:column;gap:8px}
 .lnrow{display:flex;gap:8px;align-items:center}
 .lnrow input{flex:1}
+.lnfont{flex:0 0 auto;max-width:40%;background:#1e2126;color:#c8ccd1;border:1px solid #343941;border-radius:8px;padding:8px 6px;font-size:14px}
+.lnfont.set{border-color:#c9a227;color:#f0d27a}
+.pkfont{width:100%;margin:0 0 14px;background:#1e2126;color:#c8ccd1;border:1px solid #343941;border-radius:8px;padding:10px;font-size:15px}
+.mixnote{margin:6px 16px 0;font-size:13px;color:#f0d27a}
 .rmln{background:none;border:none;color:#5b626b;font-size:20px;cursor:pointer;
 padding:0 6px;line-height:1}
 .addln{flex:1;background:#1e2126;border:1px dashed #3a4048;color:#8d949c;
@@ -101,6 +105,21 @@ border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .addorder{display:block;width:calc(100% - 32px);margin:14px 16px 4px;padding:16px;border:0;border-radius:12px;background:#1f8a43;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
 .addorder:active{background:#176d35}
+.locbox{margin:10px 16px 0}
+.locrow{display:flex;gap:8px}
+.locrow select{flex:1;background:#1e2126;color:#e8eaed;border:1px solid #343941;border-radius:10px;padding:12px;font-size:16px}
+.addloc{flex:0 0 auto;padding:12px 16px;border-radius:10px;border:1px solid #c9a227;background:#2a2410;color:#f0d27a;font-weight:700;font-size:15px;cursor:pointer}
+.lhint{font-size:13px;color:#8a9099;margin-top:6px}
+#basket{margin:10px 16px 0}
+.litem{display:flex;gap:10px;align-items:center;background:#1a1d23;border:1px solid #2c3139;border-radius:10px;padding:8px;margin-top:8px}
+.litem img{width:110px;height:56px;object-fit:contain;border-radius:6px;background:#0f1115}
+.litem .lt{flex:1;font-size:14px;color:#e8eaed}.litem small{color:#a8aeb6}
+.lrm{background:none;border:none;color:#8a9099;font-size:24px;cursor:pointer}
+.ltot{margin-top:8px;font-weight:800;color:#f0d27a;text-align:right}
+#lbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#1a1d23;border-top:2px solid #c9a227;padding:10px 14px;gap:10px;align-items:center}
+#lbar.on{display:flex}#detail.on~#lbar{display:none!important}#lbar span{flex:1;color:#f0d27a;font-weight:700}
+#lbar button{padding:10px 14px;border-radius:9px;border:0;font-weight:700;cursor:pointer}
+#lsend{background:#1f8a43;color:#fff}#lclear{background:#2c3139;color:#c8ccd1}
 .addorder:disabled{background:#6b7280;cursor:default}
 .aostatus{margin:0 16px 14px;font-size:14px;color:#a8aeb6;min-height:18px;text-align:center}
 .aostatus.ok{color:#36d07a}
@@ -142,6 +161,7 @@ border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 </footer>
 <div id="detail"><div class="dtop"><button class="back" id="bk">&larr; All fonts</button>
 <span class="dname" id="dn"></span></div>
+<div class="mixnote" id="mx"></div>
 <div class="dstage" id="ds"></div>
 <div class="ruler"><span style="left:0">0</span><span style="left:25%">3&Prime;</span>
 <span style="left:50%">6&Prime;</span><span style="left:75%">9&Prime;</span>
@@ -161,11 +181,22 @@ border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
  <div class="lbl">Thread <span id="tn"></span></div><div class="sw" id="tsw"></div>
  <div class="lbl">On <span id="gn"></span></div><div class="sw" id="gsw"></div>
 </div>
+<div class="locbox" id="locbox"><div class="lbl">Location on the garment</div>
+ <div class="locrow"><select id="loc"><option value="">Pick a location&hellip;</option>
+ <option>Left chest</option><option>Right chest</option><option>Center chest</option><option>Back</option>
+ <option>Left sleeve</option><option>Right sleeve</option><option>Hat front</option><option>Hat side</option>
+ <option>Hat back</option><option>Other</option></select>
+ <button id="addloc" class="addloc">+ Add this location</button></div>
+ <div class="lhint">More than one spot? Pick a location and tap <b>+ Add this location</b> for each, then send them all.</div>
+</div>
+<div id="basket"></div>
 <button id="addorder" class="addorder">Add to Order &rarr;</button>
 <div id="aostatus" class="aostatus"></div>
-</div><div id="pk"><div class="pkbox">
+</div><div id="lbar"><span></span><button id="lclear">Clear</button><button id="lsend">Send to Order &rarr;</button></div><div id="pk"><div class="pkbox">
  <div class="pkq" id="pkq"></div>
  <div class="pkrow" id="pkpick"></div>
+ <div class="lbl">Font for this word</div><select class="pkfont" id="pkfont"></select>
+ <div class="lbl">Thread</div>
  <div class="sw" id="pksw"></div>
  <button class="pkx" id="pkx">Done</button>
 </div></div>
@@ -203,6 +234,15 @@ const D=document.getElementById('detail');
 let cur=null, ht=1, th=0, gm=3, tab='all', maxW=4, ih, iw;
 let LN=[''];                       // what is typed on each line
 let COL={};                        // per-letter thread, keyed line_charIndex
+let LF={};                         // font for a whole line, keyed by LN index (blank = the card's font)
+let WF={};                         // font for one word, keyed line_word (line = index among typed lines)
+const fnice=n=>String(n||'').replace(/\s+/g,' ').trim();
+function fontOpts(sel,blank){return '<option value="">'+blank+'</option>'+Object.keys(F).map(n=>
+ '<option value="'+n.replace(/"/g,'&quot;')+'"'+(n===sel?' selected':'')+'>'+fnice(n)+'</option>').join('')}
+/* typed-line index -> LN index, so line fonts follow the right line */
+function lnIdx(){const a=[];LN.forEach((s,i)=>{if(s.trim())a.push(i)});return a}
+function fontAt(li,wi,base){const k=WF[li+'_'+wi];if(k&&F[k])return k;
+ const L=LF[lnIdx()[li]];return L&&F[L]?L:base}
 function colOf(it){return COL[it.li+'_'+it.ci]!==undefined?COL[it.li+'_'+it.ci]:th}
 
 function lines(){return LN.filter(s=>s.trim())}
@@ -211,39 +251,53 @@ function drawLines(){
  box.innerHTML=LN.map((v,i)=>
   '<div class="lnrow"><input data-ln="'+i+'" value="'+v.replace(/"/g,'&quot;')+
   '" placeholder="'+(i?'Second line':'Howard')+'" autocomplete="off" spellcheck="false">'+
+  '<select class="lnfont'+(LF[i]?' set':'')+'" data-lf="'+i+'" title="Font for this line">'+fontOpts(LF[i]||'','Any font')+'</select>'+
   (LN.length>1?'<button class="rmln" data-rm="'+i+'">&times;</button>':'')+'</div>').join('');
  box.querySelectorAll('[data-ln]').forEach(el=>{
-  el.oninput=()=>{LN[+el.dataset.ln]=el.value;COL={};render();
+  el.oninput=()=>{LN[+el.dataset.ln]=el.value;COL={};WF={};render();
    if(D.classList.contains('on'))paint()};
  });
+ box.querySelectorAll('[data-lf]').forEach(el=>{
+  el.onchange=()=>{const i=+el.dataset.lf;if(el.value)LF[i]=el.value;else delete LF[i];
+   el.classList.toggle('set',!!el.value);WF={};render();if(D.classList.contains('on'))paint()};
+ });
  box.querySelectorAll('[data-rm]').forEach(b=>{
-  b.onclick=()=>{LN.splice(+b.dataset.rm,1);if(!LN.length)LN=[''];
+  b.onclick=()=>{const r=+b.dataset.rm,nl={};for(const k in LF){const i=+k;if(i<r)nl[i]=LF[k];else if(i>r)nl[i-1]=LF[k]}
+   LF=nl;WF={};LN.splice(r,1);if(!LN.length)LN=[''];
    drawLines();render();if(D.classList.contains('on'))paint()};
  });
  document.getElementById('addln').style.display=LN.length>=4?'none':'';
 }
 
 function words(s){return s.trim().split(/\s+/).filter(Boolean).length}
+/* Each typed line split into runs of words that share a font. */
+function lineRuns(base){
+ return lines().map((line,li)=>{const ws=line.trim().split(/\s+/),runs=[];
+  ws.forEach((w,wi)=>{const fn=fontAt(li,wi,base),r=runs[runs.length-1];
+   if(r&&r.fn===fn)r.words.push(w);else runs.push({fn,words:[w]})});
+  return {text:line.trim(),runs}});
+}
+function fontsUsed(){return [...new Set(lineRuns(cur).flatMap(l=>l.runs.map(r=>r.fn)))]}
+/* Plain-text wording lines, e.g. "Line 1: IS   [Greek (Wilcom)]" */
+function wordingLines(){
+ return lineRuns(cur).map((l,i)=>l.runs.length===1?'  Line '+(i+1)+': '+l.text+'   ['+fnice(l.runs[0].fn)+']':
+  '  Line '+(i+1)+': '+l.text+'   ['+l.runs.map(r=>'"'+r.words.join(' ')+'" '+fnice(r.fn)).join(', ')+']');
+}
 /* Every point in a glyph is one needle penetration. The count follows the
    LETTER height, so a second line is a second line's worth of sewing. */
 function stitchesOf(f,raw,letterH,blockW){
- const list=(Array.isArray(raw)?raw:[raw]).map(s=>String(s||"")).filter(s=>s.trim());
- let n=0;
- for(const line of list){
-  const w=f.caps_only?line.toUpperCase():line;
-  for(const ch of w){
-   if(ch===' ')continue;
-   const g=f.g[ch]; if(!g)return null;
-   n+=g.p.length;
-  }
+ const L=layout(f,raw); if(!L)return null;
+ const natW=L.w/1000*letterH;                  // width at that letter height
+ const s=blockW?blockW/natW:1;                 // stretched wider or squashed narrower
+ const per=new Map();                          // needle points per font, so each counts at its own scale
+ for(const it of L.items)per.set(it.fo,(per.get(it.fo)||0)+it.pts.length);
+ let n=0,t=0;
+ for(const [fo,c] of per){
+  const vRel=letterH/(fo.cap/254);             // letter height as digitised, inches
+  n+=c; t+=c*Math.sqrt(vRel*(s*vRel));
  }
  if(!n)return null;
- const L=layout(f,raw); if(!L)return null;
- const digLetter=f.cap/254;                    // letter height as digitised, inches
- const vRel=letterH/digLetter;
- const natW=L.w/1000*letterH;                  // width at that letter height
- const hRel=(blockW?blockW/natW:1)*vRel;       // stretched wider or squashed narrower
- return Math.round(n*Math.sqrt(vRel*hRel));
+ return Math.round(t);
 }
 function priceOf(st){
  if(st===null)return null;
@@ -257,16 +311,20 @@ const LEAD=1450;          // baseline to baseline, in cap-height units
 function layout(f,raw){
  const list=(Array.isArray(raw)?raw:[raw]).map(s=>String(s||"")).filter(s=>s.trim());
  if(!list.length)return null;
+ const base=Object.keys(F).find(k=>F[k]===f);
  const built=[];
  list.forEach((line,li)=>{
-  const w=f.caps_only?line.toUpperCase():line;
-  const items=[];let pen=0,wi=0;
-  for(let ci=0;ci<w.length;ci++){
-   const ch=w[ci];
-   if(ch===' '){pen+=340;wi++;continue}
-   const g=f.g[ch]; if(!g){built.bad=1;return}
-   items.push({li,wi,ci,ch,pts:g.p.map(p=>[p[0]+pen,p[1]])});
-   pen+=Math.round(g.w/f.cap*1000)+f.track;
+  const items=[];let pen=0,wi=0,pw=-1;
+  for(let ci=0;ci<line.length;ci++){
+   let ch=line[ci];
+   if(ch===' '){if(pw!==-1)wi++;pw=-1;pen+=340;continue}
+   pw=wi;
+   const fn=fontAt(li,wi,base),fo=F[fn];          // this word's font (line/word override, else the card's)
+   if(fo.caps_only)ch=ch.toUpperCase();
+   const g=fo.g[ch]; if(!g){built.bad=1;return}
+   items.push({li,wi,ci,ch,fn,fo,swr:fo===f?1:(fo.sw||11)/(f.sw||11),gap:fo===f?0:(fo.sp||150)*3,
+    pts:g.p.map(p=>[p[0]+pen,p[1]])});
+   pen+=Math.round(g.w/fo.cap*1000)+fo.track;
   }
   if(!items.length)return;
   let a=1e9,b=-1e9;
@@ -282,7 +340,7 @@ function layout(f,raw){
    const pts=it.pts.map(q=>[q[0]+dx,q[1]+dy]);
    let a=1e9,b=-1e9,c=1e9,d=-1e9;
    for(const q of pts){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1]}
-   items.push({li:it.li,wi:it.wi,ci:it.ci,ch:it.ch,pts,x0:a,x1:b,y0:c,y1:d});
+   items.push({li:it.li,wi:it.wi,ci:it.ci,ch:it.ch,fn:it.fn,fo:it.fo,swr:it.swr,gap:it.gap,pts,x0:a,x1:b,y0:c,y1:d});
   }
  });
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -310,9 +368,9 @@ function svgOf(L,sw,col,gap,fill,hit){
  const pad=40;
  let body='';
  for(const it of L.items){
-  body+='<path d="'+glyphPath(it,L,gap)+'" fill="none" stroke="'+
+  body+='<path d="'+glyphPath(it,L,it.gap||gap)+'" fill="none" stroke="'+
    (typeof col==='function'?col(it):(col||'#f0ece5'))+
-   '" stroke-width="'+(sw||9)+'" stroke-linecap="round"/>';
+   '" stroke-width="'+Math.round((sw||9)*(it.swr||1))+'" stroke-linecap="round"/>';
  }
  if(hit){
   for(const it of L.items){
@@ -393,6 +451,9 @@ function paint(){
  document.getElementById('tn').textContent='\u2014 '+THREAD[th][0]+
   (Object.keys(COL).length?' (some letters changed)':'');
  document.getElementById('gn').textContent='\u2014 '+GARMENT[gm][0]+' garment';
+ const rs=lineRuns(cur),used=fontsUsed();
+ document.getElementById('mx').textContent=used.length>1?'Mixed fonts: '+rs.map((l,i)=>'line '+(i+1)+' '+
+  l.runs.map(r=>(l.runs.length>1?'"'+r.words.join(' ')+'" ':'')+fnice(r.fn)).join(' + ')).join(' \u00b7 '):'';
  if(!L){ds.innerHTML='';document.getElementById('dim').textContent='';
         document.getElementById('amt').textContent='';return}
  /* Height is the LETTER height. Width is the finished width of the block.
@@ -452,6 +513,12 @@ function openPick(){
   '<button data-m="letter" class="'+(pkMode==='letter'?'on':'')+'">Just \u201c'+letter+'\u201d</button>';
  document.getElementById('pkpick').querySelectorAll('[data-m]').forEach(b=>
   b.onclick=()=>{pkMode=b.dataset.m;openPick()});
+ const pf=document.getElementById('pkfont'),wk=pkLine+'_'+pkWord;
+ pf.innerHTML=fontOpts(WF[wk]||'','Same as the line ('+fnice(fontAt(pkLine,-1,cur))+')');
+ pf.onchange=()=>{if(pf.value)WF[wk]=pf.value;else delete WF[wk];
+  const L=layout(F[cur],lines());
+  if(!L){delete WF[wk];pf.value='';alert('That font doesn\'t have one of these characters.');return}
+  render();paint();openPick()};
  const cur0=COL[pkKey]!==undefined?COL[pkKey]:th;
  sw('pksw',THREAD,cur0);
  document.getElementById('pksw').onclick=e=>{
@@ -518,27 +585,117 @@ render();
   out.getContext('2d').drawImage(canvas,0,0,W,h,0,0,W,h);
   return out;
  }
+ const LOCS=[];                         // locations added so far (one design each)
+ const money=n=>'$'+Math.round(n);
+ const num=t=>{const m=String(t||'').replace(/[^0-9.]/g,'');return m?parseFloat(m):0};
+ const nice=k=>String(k||'').toUpperCase();
+ function locSummary(o){return ['Wording:'].concat(o.wording,[
+   'Letter height: '+o.height+'"','Size: '+o.size,'Thread: '+o.thread+(o.multi?' (some letters in other colors)':''),
+   'Garment: '+o.garment].concat(o.stitches?['Stitches: '+o.stitches.toLocaleString()]:[],['Price: '+o.price])).join('\n')}
+ /* What is on screen now, as one location's worth of order data. */
+ function snapInfo(){
+  const stc=stitchesOf(F[cur],lines(),ht,maxW);
+  return {loc:document.getElementById('loc').value, fonts:fontsUsed().map(fnice), text:lines().join(' / '),
+   wording:wordingLines(), height:ht, width:maxW, thread:THREAD[th][0], garment:GARMENT[gm][0],
+   multi:Object.keys(COL).length>0,
+   size:(document.getElementById('dim').textContent||'').replace(/\s*[\d,]+ stitches\s*$/,''),
+   stitches:stc||0, price:(document.getElementById('amt').textContent||'')};
+ }
+ async function grab(el,bg){
+  const c=await html2canvas(el,{backgroundColor:bg,scale:2,logging:false});return c}
+ function drawBasket(){
+  const b=document.getElementById('basket'),bar=document.getElementById('lbar');
+  const tot=LOCS.reduce((a,o)=>a+num(o.price),0);
+  if(!LOCS.length){b.innerHTML='';bar.classList.remove('on');btn.textContent='Add to Order \u2192';return}
+  b.innerHTML='<div class="lbl">Locations on this order</div>'+LOCS.map((o,i)=>
+   '<div class="litem"><img src="'+o.png+'"><div class="lt"><b>'+nice(o.loc)+'</b> \u00b7 '+o.price+
+   '<br><small>'+escH(o.text)+' \u00b7 '+escH(o.fonts.join(' + '))+'</small></div>'+
+   '<button class="lrm" data-lrm="'+i+'">&times;</button></div>').join('')+
+   '<div class="ltot">'+LOCS.length+' location'+(LOCS.length>1?'s':'')+' \u00b7 total '+money(tot)+'</div>';
+  b.querySelectorAll('[data-lrm]').forEach(x=>x.onclick=()=>{LOCS.splice(+x.dataset.lrm,1);drawBasket()});
+  btn.textContent='Send '+LOCS.length+' location'+(LOCS.length>1?'s':'')+' to Order \u2192';
+  bar.querySelector('span').textContent=LOCS.length+' location'+(LOCS.length>1?'s':'')+' added \u00b7 '+money(tot);
+  bar.classList.add('on');
+ }
+ function escH(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+ document.getElementById('addloc').onclick=async()=>{
+  if(!cur)return;
+  const sel=document.getElementById('loc');
+  if(!sel.value){stat.className='aostatus err';stat.textContent='Pick the location first.';sel.focus();return}
+  if(typeof html2canvas!=='function'){stat.className='aostatus err';stat.textContent='Still loading \u2014 try again in a second.';return}
+  if(!document.querySelector('#ds svg')){stat.className='aostatus err';stat.textContent='Type the wording first.';return}
+  const c=await grab(document.getElementById('ds'),GARMENT[gm][1]);
+  LOCS.push(Object.assign(snapInfo(),{png:c.toDataURL('image/png'),w:c.width,h:c.height}));
+  stat.className='aostatus ok';stat.textContent='\u2713 '+nice(sel.value)+' added. Type the next one, or send.';
+  sel.value='';drawBasket();
+ };
+ document.getElementById('lclear').onclick=()=>{if(confirm('Clear all locations?')){LOCS.length=0;drawBasket()}};
+ document.getElementById('lsend').onclick=()=>sendAll();
+ /* One picture for the whole order: every location stacked with its label. */
+ async function composite(){
+  const W=1200,pad=24,imgs=await Promise.all(LOCS.map(o=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=o.png})));
+  const blocks=LOCS.map((o,k)=>{const im=imgs[k];let h=0;if(im){const s=Math.min((W-2*pad)/im.width,420/im.height);h=Math.round(im.height*s)}return h});
+  const H=pad+LOCS.reduce((a,o,k)=>a+86+blocks[k]+pad,0)+70;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#0f1115';x.fillRect(0,0,W,H);let y=pad;
+  LOCS.forEach((o,k)=>{x.fillStyle='#c9a227';x.font='bold 34px Arial';x.fillText(nice(o.loc),pad,y+34);
+   x.textAlign='right';x.fillText(o.price,W-pad,y+34);x.textAlign='left';
+   x.fillStyle='#cfd3da';const info=o.fonts.join(' + ')+' \u00b7 '+o.size+' \u00b7 '+o.thread+' on '+o.garment;
+   let fs=22;x.font=fs+'px Arial';while(fs>12&&x.measureText(info).width>W-2*pad){fs--;x.font=fs+'px Arial'}
+   x.fillText(info,pad,y+70);
+   y+=86;const im=imgs[k];
+   if(im){const s=Math.min((W-2*pad)/im.width,420/im.height),w=im.width*s;x.drawImage(im,(W-w)/2,y,w,blocks[k])}
+   y+=blocks[k]+pad});
+  const tot=LOCS.reduce((a,o)=>a+num(o.price),0);
+  x.fillStyle='#fff';x.font='bold 36px Arial';x.fillText('TOTAL \u00b7 '+LOCS.length+' locations',pad,y+40);
+  x.textAlign='right';x.fillText(money(tot),W-pad,y+40);
+  return c;
+ }
+ async function sendAll(){
+  if(!window.fbSavePick){stat.className='aostatus err';stat.textContent='Still loading \u2014 try again in a second.';return}
+  btn.disabled=true;stat.className='aostatus';stat.textContent='Saving to the order\u2026';
+  try{
+   const png=await shrink((await composite()).toDataURL('image/png'),900000);
+   const tot=LOCS.reduce((a,o)=>a+num(o.price),0);
+   const summary=LOCS.map((o,k)=>'LOCATION '+(k+1)+': '+nice(o.loc)+' \u2014 '+o.price+'\n'+locSummary(o)).join('\n\n')+
+     '\n\nTOTAL: '+LOCS.length+' locations \u2014 '+money(tot);
+   await window.fbSavePick({font:LOCS.length+' locations',
+    text:LOCS.map(o=>nice(o.loc)+': '+o.text).join(' | '),
+    height:LOCS[0].height,width:LOCS[0].width,
+    thread:[...new Set(LOCS.map(o=>o.thread))].join(' / '),garment:[...new Set(LOCS.map(o=>o.garment))].join(' / '),
+    dim:LOCS.length+' locations',price:money(tot),stitches:LOCS.reduce((a,o)=>a+(o.stitches||0),0),
+    summary:summary,png:png,
+    locations:LOCS.map(o=>({location:o.loc,text:o.text,fonts:o.fonts,height:o.height,width:o.width,size:o.size,
+      thread:o.thread,garment:o.garment,stitches:o.stitches,price:o.price}))});
+   LOCS.length=0;drawBasket();
+   stat.className='aostatus ok';stat.textContent='\u2713 Added \u2014 it will show on the kiosk order.';
+  }catch(e){stat.className='aostatus err';stat.textContent='Could not save \u2014 check the internet and try again.';console.log('sendAll failed',e)}
+  btn.disabled=false;
+ }
  btn.onclick=async()=>{
+  if(LOCS.length)return sendAll();
   if(!cur){return}
   if(typeof html2canvas!=='function'||!window.fbSavePick){
    stat.className='aostatus err';stat.textContent='Still loading — try again in a second.';return}
   btn.disabled=true; stat.className='aostatus'; stat.textContent='Saving to the order…';
   // Hide controls that should not appear in the saved picture.
-  const hide=['bk','addorder','aostatus'].map(id=>document.getElementById(id));
+  const hide=['bk','addorder','aostatus','locbox','basket'].map(id=>document.getElementById(id));
   const vis=hide.map(el=>el?el.style.visibility:''); hide.forEach(el=>{if(el)el.style.visibility='hidden'});
   try{
    const canvas=await html2canvas(document.getElementById('detail'),
      {backgroundColor:'#0f1115',scale:2,logging:false});
    hide.forEach((el,i)=>{if(el)el.style.visibility=vis[i]});
    let png=await shrink(trimCanvas(canvas).toDataURL('image/png'),900000);
-   const stc=stitchesOf(F[cur],lines(),ht,maxW);
+   const o=snapInfo();
+   const u=o.fonts;
    await window.fbSavePick({
-    font:cur, text:lines().join(' / '),
+    font:u.length>1?u.join(' + '):fnice(cur), text:lines().join(' / '),
     height:ht, width:maxW,
     thread:THREAD[th][0], garment:GARMENT[gm][0],
     dim:(document.getElementById('dim').textContent||''),
     price:(document.getElementById('amt').textContent||''),
-    stitches:stc||0, png:png
+    stitches:o.stitches, png:png, location:o.loc||'',
+    summary:(o.loc?'LOCATION: '+nice(o.loc)+'\n':'')+locSummary(o)
    });
    stat.className='aostatus ok'; stat.textContent='✓ Added — it will show on the kiosk order.';
   }catch(e){
