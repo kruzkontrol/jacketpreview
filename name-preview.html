@@ -124,6 +124,17 @@ border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .aostatus{margin:0 16px 14px;font-size:14px;color:#a8aeb6;min-height:18px;text-align:center}
 .aostatus.ok{color:#36d07a}
 .aostatus.err{color:#ff7a7a}
+#pv{display:none;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.82);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 14px 110px}
+#pv.on{display:block}
+#pv .pvbox{max-width:760px;margin:0 auto;background:#15181d;border:1px solid #343941;border-radius:14px;padding:16px}
+#pv h3{margin:0 0 4px;color:#c9a227;font-size:18px;letter-spacing:.04em}
+#pv .pvsub{color:#a8aeb6;font-size:14px;margin-bottom:12px}
+#pv img{display:block;width:100%;height:auto;border-radius:10px;background:#0f1115}
+#pv pre{white-space:pre-wrap;word-break:break-word;background:#0f1115;border:1px solid #2a2f36;border-radius:10px;padding:12px;color:#d8d4cd;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:12px 0 0}
+#pv .pvbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px max(12px,env(safe-area-inset-bottom));background:#1a1d23;border-top:2px solid #c9a227;z-index:91}
+#pv .pvbar button{flex:1;border:0;border-radius:10px;padding:16px;font-size:17px;font-weight:700;cursor:pointer}
+#pvback{background:#2c3139;color:#e6e6e6}#pvsend{background:#1f8a43;color:#fff}
+#pvsend[disabled]{opacity:.6}
 </style></head><body>
 <!-- html2canvas: snapshots the picked design card to an image -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -618,6 +629,20 @@ render();
   bar.classList.add('on');
  }
  function escH(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+ /* PREVIEW before anything is sent: the exact picture and order text the
+    kiosk will get. Nothing is saved until Send is tapped here. */
+ function preview(png,summary,title,onSend){
+  let pv=document.getElementById('pv');
+  if(!pv){pv=document.createElement('div');pv.id='pv';document.body.appendChild(pv)}
+  pv.innerHTML='<div class="pvbox"><h3>PREVIEW</h3><div class="pvsub">'+escH(title)+
+   ' \u2014 check it, then tap Send.</div><img alt="Order preview" src="'+png+'"><pre>'+escH(summary)+
+   '</pre></div><div class="pvbar"><button id="pvback">\u2190 Go back</button><button id="pvsend">Send to Order \u2192</button></div>';
+  pv.classList.add('on');pv.scrollTop=0;document.body.style.overflow='hidden';
+  const close=()=>{pv.classList.remove('on');pv.innerHTML='';document.body.style.overflow=''};
+  pv.querySelector('#pvback').onclick=()=>{close();stat.className='aostatus';stat.textContent='Not sent \u2014 make your changes, then send again.'};
+  pv.querySelector('#pvsend').onclick=async e=>{e.target.disabled=true;e.target.textContent='Sending\u2026';
+   close();stat.className='aostatus';stat.textContent='Saving to the order\u2026';await onSend()};
+ }
  document.getElementById('addloc').onclick=async()=>{
   if(!cur)return;
   const sel=document.getElementById('loc');
@@ -653,12 +678,18 @@ render();
  }
  async function sendAll(){
   if(!window.fbSavePick){stat.className='aostatus err';stat.textContent='Still loading \u2014 try again in a second.';return}
-  btn.disabled=true;stat.className='aostatus';stat.textContent='Saving to the order\u2026';
+  btn.disabled=true;stat.className='aostatus';stat.textContent='Building the preview\u2026';
+  let png,tot,summary;
   try{
-   const png=await shrink((await composite()).toDataURL('image/png'),900000);
-   const tot=LOCS.reduce((a,o)=>a+num(o.price),0);
-   const summary=LOCS.map((o,k)=>'LOCATION '+(k+1)+': '+nice(o.loc)+' \u2014 '+o.price+'\n'+locSummary(o)).join('\n\n')+
+   png=await shrink((await composite()).toDataURL('image/png'),900000);
+   tot=LOCS.reduce((a,o)=>a+num(o.price),0);
+   summary=LOCS.map((o,k)=>'LOCATION '+(k+1)+': '+nice(o.loc)+' \u2014 '+o.price+'\n'+locSummary(o)).join('\n\n')+
      '\n\nTOTAL: '+LOCS.length+' locations \u2014 '+money(tot);
+  }catch(e){stat.className='aostatus err';stat.textContent='Could not build the preview \u2014 try again.';console.log('preview failed',e);btn.disabled=false;return}
+  btn.disabled=false;stat.textContent='';
+  preview(png,summary,LOCS.length+' location'+(LOCS.length>1?'s':'')+' \u00b7 total '+money(tot),async()=>{
+  btn.disabled=true;
+  try{
    await window.fbSavePick({font:LOCS.length+' locations',
     text:LOCS.map(o=>nice(o.loc)+': '+o.text).join(' | '),
     height:LOCS[0].height,width:LOCS[0].width,
@@ -671,13 +702,14 @@ render();
    stat.className='aostatus ok';stat.textContent='\u2713 Added \u2014 it will show on the kiosk order.';
   }catch(e){stat.className='aostatus err';stat.textContent='Could not save \u2014 check the internet and try again.';console.log('sendAll failed',e)}
   btn.disabled=false;
+  });
  }
  btn.onclick=async()=>{
   if(LOCS.length)return sendAll();
   if(!cur){return}
   if(typeof html2canvas!=='function'||!window.fbSavePick){
    stat.className='aostatus err';stat.textContent='Still loading — try again in a second.';return}
-  btn.disabled=true; stat.className='aostatus'; stat.textContent='Saving to the order…';
+  btn.disabled=true; stat.className='aostatus'; stat.textContent='Building the preview…';
   // Hide controls that should not appear in the saved picture.
   const hide=['bk','addorder','aostatus','locbox','basket'].map(id=>document.getElementById(id));
   const vis=hide.map(el=>el?el.style.visibility:''); hide.forEach(el=>{if(el)el.style.visibility='hidden'});
@@ -688,6 +720,11 @@ render();
    let png=await shrink(trimCanvas(canvas).toDataURL('image/png'),900000);
    const o=snapInfo();
    const u=o.fonts;
+   const summary=(o.loc?'LOCATION: '+nice(o.loc)+'\n':'')+locSummary(o);
+   btn.disabled=false;stat.textContent='';
+   preview(png,summary,(o.loc?nice(o.loc)+' \u00b7 ':'')+o.price,async()=>{
+   btn.disabled=true;
+   try{
    await window.fbSavePick({
     font:u.length>1?u.join(' + '):fnice(cur), text:lines().join(' / '),
     height:ht, width:maxW,
@@ -695,9 +732,12 @@ render();
     dim:(document.getElementById('dim').textContent||''),
     price:(document.getElementById('amt').textContent||''),
     stitches:o.stitches, png:png, location:o.loc||'',
-    summary:(o.loc?'LOCATION: '+nice(o.loc)+'\n':'')+locSummary(o)
+    summary:summary
    });
    stat.className='aostatus ok'; stat.textContent='✓ Added — it will show on the kiosk order.';
+   }catch(e2){stat.className='aostatus err'; stat.textContent='Could not save — check the internet and try again.';console.log('addorder save failed',e2)}
+   btn.disabled=false;
+   });
   }catch(e){
    hide.forEach((el,i)=>{if(el)el.style.visibility=vis[i]});
    stat.className='aostatus err'; stat.textContent='Could not save — check the internet and try again.';
